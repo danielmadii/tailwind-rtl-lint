@@ -1,0 +1,39 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { applyFixes, lintSource } from "../src/lint.ts";
+
+const fix = (src: string, file: string) => applyFixes(src, lintSource(src, file).flatMap((d) => (d.fix ? [d.fix] : [])));
+
+describe("CSS", () => {
+  it("rewrites physical properties to logical ones", () => {
+    const src = `.a {\n  margin-left: 4px;\n  padding-right: 1rem;\n  border-left-color: red;\n  border-top-right-radius: 4px;\n  left: 0;\n}`;
+    assert.equal(
+      fix(src, "a.css"),
+      `.a {\n  margin-inline-start: 4px;\n  padding-inline-end: 1rem;\n  border-inline-start-color: red;\n  border-start-end-radius: 4px;\n  inset-inline-start: 0;\n}`,
+    );
+  });
+  it("rewrites text-align, float and clear values", () => {
+    assert.equal(fix(`.a{text-align:left;float: right;clear:left}`, "a.scss"), `.a{text-align:start;float: inline-end;clear:inline-start}`);
+  });
+  it("leaves selectors, comments, logical properties and centering alone", () => {
+    const src = `.left:hover { margin-inline-start: 0 }\n/* margin-left: 2px */\n.c { position: absolute; left: 50%; transform: translateX(-50%); }`;
+    assert.deepEqual(lintSource(src, "a.css"), []);
+  });
+  it("checks <style> blocks in Vue, Svelte, Astro and HTML", () => {
+    for (const file of ["a.vue", "a.svelte", "a.astro", "a.html"]) {
+      assert.equal(lintSource(`<template></template>\n<style scoped>\n.a { margin-right: 2px }\n</style>`, file)[0]?.line, 3, file);
+    }
+  });
+});
+
+describe("JSX inline styles", () => {
+  it("rewrites camelCase properties and values", () => {
+    assert.equal(
+      fix(`<p style={{ marginLeft: 8, paddingRight: "1rem", textAlign: 'right', borderBottomLeftRadius: 2 }} />`, "a.tsx"),
+      `<p style={{ marginInlineStart: 8, paddingInlineEnd: "1rem", textAlign: 'end', borderEndStartRadius: 2 }} />`,
+    );
+  });
+  it("only looks inside style={{ }} objects", () => {
+    assert.deepEqual(lintSource(`const pos = { left: 0, marginLeft: 2 };`, "a.ts"), []);
+  });
+});

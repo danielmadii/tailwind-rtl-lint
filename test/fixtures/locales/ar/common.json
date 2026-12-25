@@ -1,0 +1,7 @@
+{
+  "title": "مرحباً بعودتك",
+  "items": "{count, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}}",
+  "brand": "Hala",
+  "nav": { "home": "الرئيسية", "settings": "Settings" },
+  "old": "قديم"
+}

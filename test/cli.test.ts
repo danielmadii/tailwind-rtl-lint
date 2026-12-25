@@ -1,0 +1,73 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
+
+function project(): string {
+  const dir = mkdtempSync(join(tmpdir(), "rtl-"));
+  mkdirSync(join(dir, "src"));
+  mkdirSync(join(dir, "node_modules", "pkg"), { recursive: true });
+  writeFileSync(join(dir, "src", "page.tsx"), `export const P = () => <div className="ml-4 space-x-2">x</div>;\n`);
+  writeFileSync(join(dir, "src", "page.stories.tsx"), `<div className="ml-4" />`);
+  writeFileSync(join(dir, "src", "app.css"), `.a { margin-left: 0 }\n`);
+  writeFileSync(join(dir, "node_modules", "pkg", "x.css"), `.a { margin-left: 0 }`);
+  return dir;
+}
+
+describe("cli", () => {
+  it("lints the current directory, skips node_modules, and exits 1", () => {
+    const dir = project();
+    const r = run(dir);
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /src\/page\.tsx[\s\S]*ml-4 → ms-4/);
+    assert.match(r.stdout, /src\/app\.css[\s\S]*margin-left → margin-inline-start/);
+    assert.doesNotMatch(r.stdout, /node_modules/);
+    assert.match(r.stdout, /4 problems \(3 errors, 1 warning\)/);
+  });
+
+  it("--ignore skips matching files", () => {
+    const r = run(project(), "--ignore", "**/*.stories.tsx");
+    assert.match(r.stdout, /3 problems/);
+  });
+
+  it("--fix rewrites files and leaves only unfixable warnings", () => {
+    const dir = project();
+    const r = run(dir, "--fix");
+    assert.equal(readFileSync(join(dir, "src", "page.tsx"), "utf8"), `export const P = () => <div className="ms-4 space-x-2">x</div>;\n`);
+    assert.equal(readFileSync(join(dir, "src", "app.css"), "utf8"), `.a { margin-inline-start: 0 }\n`);
+    assert.equal(r.status, 0, "warnings alone don't fail the run");
+    assert.match(r.stdout, /Fixed 3 problems/);
+  });
+
+  it("--max-warnings 0 fails on warnings", () => {
+    const dir = project();
+    run(dir, "--fix");
+    assert.equal(run(dir, "--max-warnings", "0").status, 1);
+  });
+
+  it("prints GitHub annotations and JSON", () => {
+    const dir = project();
+    assert.match(run(dir, "--format", "github").stdout, /^::error file=src\/app\.css,line=1,col=6,title=css\/physical-property::margin-left/m);
+    const json = JSON.parse(run(dir, "--format", "json").stdout);
+    assert.equal(json.length, 4);
+    assert.equal(json[0].fixable, true);
+  });
+
+  it("checks locales", () => {
+    const fixtures = new URL("./fixtures/flat", import.meta.url).pathname;
+    const r = run(process.cwd(), "locales", fixtures, "--quiet");
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /placeholder-mismatch/);
+    assert.doesNotMatch(r.stdout, /\bwarning {2}/, "--quiet hides warning rows");
+  });
+
+  it("exits 2 on usage errors", () => {
+    assert.equal(run(process.cwd(), "--format", "xml").status, 2);
+    assert.equal(run(process.cwd(), "locales").status, 2);
+  });
+});
