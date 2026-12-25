@@ -1,0 +1,53 @@
+{
+  "name": "tailwind-rtl-lint",
+  "version": "0.1.0",
+  "description": "Find and fix RTL bugs: physical Tailwind classes (ml-4 → ms-4), physical CSS properties, and missing or untranslated keys in Arabic, Hebrew and Persian locale files.",
+  "keywords": [
+    "rtl",
+    "tailwind",
+    "tailwindcss",
+    "arabic",
+    "hebrew",
+    "i18n",
+    "lint",
+    "logical-properties",
+    "bidi"
+  ],
+  "homepage": "https://github.com/danielmadii/tailwind-rtl-lint#readme",
+  "bugs": "https://github.com/danielmadii/tailwind-rtl-lint/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danielmadii/tailwind-rtl-lint.git"
+  },
+  "license": "MIT",
+  "author": "Daniel Madi (https://github.com/danielmadii)",
+  "type": "module",
+  "bin": {
+    "tailwind-rtl-lint": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3"
+  }
+}
