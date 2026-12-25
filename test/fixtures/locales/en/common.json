@@ -1,0 +1,7 @@
+{
+  "title": "Welcome back, {name}",
+  "items": "{count, plural, one {# item} other {# items}}",
+  "brand": "Hala",
+  "nav": { "home": "Home", "settings": "Settings" },
+  "cta": "Book now"
+}
