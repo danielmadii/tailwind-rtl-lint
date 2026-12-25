@@ -16,9 +16,9 @@ npx tailwind-rtl-lint locales messages   # find missing and untranslated keys
 $ npx tailwind-rtl-lint examples
 
 examples/Sheet.tsx
-  5:39  error    right-0 → end-0  tailwind/physical-class
+  5:39  error    right-0 → inset-e-0  tailwind/physical-class
   5:52  error    border-l → border-s  tailwind/physical-class
-  6:41  error    right-4 → end-4  tailwind/physical-class
+  6:41  error    right-4 → inset-e-4  tailwind/physical-class
   7:22  error    pr-8 → pe-8  tailwind/physical-class
   7:27  error    text-left → text-start  tailwind/physical-class
   8:33  warning  space-x-2 spaces children with margin-left; add rtl:space-x-reverse or use gap-x-* on a flex/grid parent  tailwind/directional-class
@@ -41,7 +41,7 @@ No config and no dependencies. It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.
 
 `dir="rtl"` flips text and flexbox, but it doesn't flip `ml-4`, `left-0`, `rounded-l-lg` or `text-left`. These are physical: they mean the left side in every language. In an Arabic UI that puts the close button over the title, the icon gap on the wrong side of the label, and the sidebar border on the outside edge.
 
-Logical utilities (`ms-4`, `start-0`, `rounded-s-lg`, `text-start`) follow the reading direction, so one class works for both directions. Tailwind has had most of them since v3.3, but codebases, UI kits and generated code still mostly use the physical ones. For example, on the `apps/` folder of [shadcn/ui](https://github.com/shadcn-ui/ui) (4,200+ files, December 2026) it reports 2,795 problems in under a second, 2,654 of them auto-fixable.
+Logical utilities (`ms-4`, `inset-s-0`, `rounded-s-lg`, `text-start`) follow the reading direction, so one class works for both directions. Tailwind has had most of them since v3.3, but codebases, UI kits and generated code still mostly use the physical ones. For example, on the `apps/` folder of [shadcn/ui](https://github.com/shadcn-ui/ui) (4,200+ files, December 2026) it reports 2,838 problems in about 1.5 seconds, 2,697 of them auto-fixable.
 
 ## What it checks
 
@@ -51,14 +51,16 @@ Logical utilities (`ms-4`, `start-0`, `rounded-s-lg`, `text-start`) follow the r
 |---|---|
 | `ml-*` `mr-*` `pl-*` `pr-*` | `ms-*` `me-*` `ps-*` `pe-*` |
 | `scroll-ml-*` `scroll-pr-*` … | `scroll-ms-*` `scroll-pe-*` … |
-| `left-*` `right-*` | `start-*` `end-*` |
+| `left-*` `right-*` | `inset-s-*` `inset-e-*` (Tailwind 4.2+), `start-*` `end-*` (3.3–4.1) |
 | `text-left` `text-right` | `text-start` `text-end` |
-| `float-left` `clear-right` … | `float-start` `clear-end` … |
+| `float-left` `clear-right` … | `float-start` `clear-end` … (Tailwind 3.4+) |
 | `border-l*` `border-r*` | `border-s*` `border-e*` |
 | `rounded-l*` `rounded-r*` | `rounded-s*` `rounded-e*` |
 | `rounded-tl*` `rounded-tr*` `rounded-bl*` `rounded-br*` | `rounded-ss*` `rounded-se*` `rounded-es*` `rounded-ee*` |
 
 Variants, negatives, important markers (`!ml-2` and `ml-2!`), arbitrary values (`pl-[3px]`) and prefixes (`--prefix tw-` or `--prefix tw:`) are all handled.
+
+Suggestions match the Tailwind version each file resolves to, found the way Node would find it, so monorepos with mixed versions work. Pass `--tailwind 3.4` to override, and with no Tailwind installed the latest is assumed. Tailwind 4.2 deprecated `start-*`/`end-*` in favour of `inset-s-*`/`inset-e-*`, so on 4.2+ existing `start-*` classes get a fixable `tailwind/deprecated-logical` warning. On 3.3, `float-left` is reported without a fix, because `float-start` doesn't exist there yet.
 
 ### Directional utilities (`tailwind/directional-class`, warnings)
 
@@ -116,6 +118,7 @@ tailwind-rtl-lint [paths...]        default: .
   --fix                 rewrite fixable problems in place
   --format <name>       text | json | github
   --prefix <prefix>     Tailwind prefix: tw- (v3) or tw: (v4)
+  --tailwind <version>  target version (default: detected per file, else latest)
   --ignore <glob>       skip paths, e.g. "**/*.stories.tsx" (repeatable)
   --max-warnings <n>    fail when warnings exceed n
   --quiet               errors only

@@ -1,5 +1,6 @@
-import { readdirSync, statSync } from "node:fs";
-import { extname, join, relative, sep } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 
 export const DEFAULT_IGNORES = ["node_modules", ".git", ".next", ".nuxt", ".svelte-kit", ".astro", ".turbo", ".vercel", "dist", "build", "out", "coverage", "vendor"];
 
@@ -40,4 +41,21 @@ export function collectFiles(paths: string[], extensions: string[], ignore: stri
   };
   for (const p of paths) walk(p, true);
   return [...new Set(files)];
+}
+
+const versionCache = new Map<string, string | undefined>();
+
+/** Version of the `tailwindcss` package that a file resolves to, found the way Node would find it. */
+export function detectTailwindVersion(file: string): string | undefined {
+  const dir = dirname(resolve(file));
+  if (versionCache.has(dir)) return versionCache.get(dir);
+  let version: string | undefined;
+  try {
+    const pkg = createRequire(join(dir, "noop.js")).resolve("tailwindcss/package.json");
+    version = JSON.parse(readFileSync(pkg, "utf8")).version;
+  } catch {
+    version = undefined;
+  }
+  versionCache.set(dir, version);
+  return version;
 }

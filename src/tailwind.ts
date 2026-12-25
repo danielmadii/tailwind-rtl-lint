@@ -63,10 +63,34 @@ export function parseClass(token: string, prefix = ""): ParsedClass | null {
 
 type Side = "l" | "r";
 
+/** What the target Tailwind version offers, which decides the suggested replacement. */
+export interface TailwindFeatures {
+  /** Tailwind 4.2 deprecated `start-*`/`end-*` in favour of `inset-s-*`/`inset-e-*`. */
+  inset: Record<Side, string>;
+  /** `float-start` and `clear-start` arrived in Tailwind 3.4. */
+  logicalFloat: boolean;
+  deprecatedStartEnd: boolean;
+}
+
+function versionAtLeast(version: string, major: number, minor: number): boolean {
+  const [maj = 0, min = 0] = version.split(".").map((n) => Number.parseInt(n, 10));
+  return maj > major || (maj === major && min >= minor);
+}
+
+/** Features for a Tailwind version; without one, assumes the latest. */
+export function featuresFor(version?: string): TailwindFeatures {
+  const insetS = !version || versionAtLeast(version, 4, 2);
+  return {
+    inset: insetS ? { l: "inset-s", r: "inset-e" } : { l: "start", r: "end" },
+    logicalFloat: !version || versionAtLeast(version, 3, 4),
+    deprecatedStartEnd: insetS,
+  };
+}
+
 interface PhysicalRule {
   pattern: RegExp;
-  /** Returns the side and builders for the logical and mirrored utility. */
-  match(m: RegExpMatchArray): { side: Side; logical: string; mirror: string };
+  /** The logical replacement (`null` when this Tailwind version has none) and the mirrored physical class. */
+  match(m: RegExpMatchArray, f: TailwindFeatures): { logical: string | null; mirror: string; note?: string };
 }
 
 const SIDE_LOGICAL: Record<Side, string> = { l: "s", r: "e" };
@@ -80,32 +104,36 @@ const PHYSICAL_RULES: PhysicalRule[] = [
     // ml-4 pr-2 scroll-ml-4 scroll-pr-2
     pattern: /^(scroll-m|scroll-p|m|p)([lr])-(.+)$/,
     match: ([, family, side, value]) => ({
-      side: side as Side,
       logical: `${family}${SIDE_LOGICAL[side as Side]}-${value}`,
       mirror: `${family}${flip(side as Side)}-${value}`,
     }),
   },
   {
     pattern: /^(left|right)-(.+)$/,
-    match: ([, side, value]) => ({
-      side: side === "left" ? "l" : "r",
-      logical: `${side === "left" ? "start" : "end"}-${value}`,
+    match: ([, side, value], f) => ({
+      logical: `${f.inset[side === "left" ? "l" : "r"]}-${value}`,
       mirror: `${side === "left" ? "right" : "left"}-${value}`,
     }),
   },
   {
-    pattern: /^(text|float|clear)-(left|right)$/,
-    match: ([, family, side]) => ({
-      side: side === "left" ? "l" : "r",
-      logical: `${family}-${side === "left" ? "start" : "end"}`,
+    pattern: /^text-(left|right)$/,
+    match: ([, side]) => ({
+      logical: `text-${side === "left" ? "start" : "end"}`,
+      mirror: `text-${side === "left" ? "right" : "left"}`,
+    }),
+  },
+  {
+    pattern: /^(float|clear)-(left|right)$/,
+    match: ([, family, side], f) => ({
+      logical: f.logicalFloat ? `${family}-${side === "left" ? "start" : "end"}` : null,
       mirror: `${family}-${side === "left" ? "right" : "left"}`,
+      note: `${family}-start/end need Tailwind 3.4; pair it with rtl:${family}-${side === "left" ? "right" : "left"}`,
     }),
   },
   {
     // border-l border-r-2 border-l-red-500 rounded-l rounded-r-lg
     pattern: /^(border|rounded)-([lr])(-.+)?$/,
     match: ([, family, side, rest = ""]) => ({
-      side: side as Side,
       logical: `${family}-${SIDE_LOGICAL[side as Side]}${rest}`,
       mirror: `${family}-${flip(side as Side)}${rest}`,
     }),
@@ -113,7 +141,6 @@ const PHYSICAL_RULES: PhysicalRule[] = [
   {
     pattern: /^rounded-(tl|tr|bl|br)(-.+)?$/,
     match: ([, corner, rest = ""]) => ({
-      side: corner!.endsWith("l") ? "l" : "r",
       logical: `rounded-${CORNER_LOGICAL[corner!]}${rest}`,
       mirror: `rounded-${CORNER_MIRROR[corner!]}${rest}`,
     }),
@@ -168,6 +195,7 @@ const isPhysicalSideVariant = (v: string) => /\b(left|right)\b/.test(v);
  * centering idiom, which are correct in both directions.
  */
 export function checkClassList(tokens: ClassToken[], opts: LintOptions = {}): RawDiagnostic[] {
+  const features = featuresFor(opts.tailwindVersion);
   const parsed = tokens.map((t) => ({ token: t, cls: parseClass(t.value, opts.prefix) }));
   const present = new Set(tokens.map((t) => t.value));
   const rtlUtilities = parsed.filter((p) => p.cls?.variants.some(isDirectionVariant)).map((p) => p.cls!.utility);
@@ -182,8 +210,12 @@ export function checkClassList(tokens: ClassToken[], opts: LintOptions = {}): Ra
     for (const rule of PHYSICAL_RULES) {
       const m = cls.utility.match(rule.pattern);
       if (!m) continue;
-      const { logical, mirror } = rule.match(m);
+      const { logical, mirror, note } = rule.match(m, features);
       if (present.has(cls.head + mirror + cls.tail) || centered(cls.utility)) break;
+      if (logical === null) {
+        out.push({ offset: token.offset, rule: "tailwind/physical-class", severity: "error", message: `${token.value} is physical; ${note}` });
+        break;
+      }
       const replacement = cls.head + logical + cls.tail;
       out.push({
         offset: token.offset,
@@ -193,6 +225,18 @@ export function checkClassList(tokens: ClassToken[], opts: LintOptions = {}): Ra
         fix: { start: token.offset, end: token.offset + token.value.length, text: replacement },
       });
       break;
+    }
+
+    const legacy = features.deprecatedStartEnd ? cls.utility.match(/^(start|end)-(.+)$/) : null;
+    if (legacy) {
+      const replacement = `${cls.head}inset-${legacy[1] === "start" ? "s" : "e"}-${legacy[2]}${cls.tail}`;
+      out.push({
+        offset: token.offset,
+        rule: "tailwind/deprecated-logical",
+        severity: "warning",
+        message: `${token.value} is deprecated since Tailwind 4.2 → ${replacement}`,
+        fix: { start: token.offset, end: token.offset + token.value.length, text: replacement },
+      });
     }
 
     for (const rule of DIRECTIONAL_RULES) {
