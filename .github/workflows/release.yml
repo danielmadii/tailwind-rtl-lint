@@ -15,7 +15,7 @@ jobs:
       # Not NODE_AUTH_TOKEN: setup-node fills that with a placeholder when it's unset.
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 24
