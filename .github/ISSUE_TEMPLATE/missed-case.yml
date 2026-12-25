@@ -1,0 +1,21 @@
+name: Missed RTL bug
+description: Something breaks in a right-to-left layout and isn't reported
+labels: [missed case]
+body:
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Code
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should be reported, and the logical replacement if there is one
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tailwind-rtl-lint and Tailwind versions

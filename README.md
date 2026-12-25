@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/danielmadii/tailwind-rtl-lint/actions/workflows/ci.yml/badge.svg)](https://github.com/danielmadii/tailwind-rtl-lint/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/tailwind-rtl-lint)](https://www.npmjs.com/package/tailwind-rtl-lint)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielmadii/tailwind-rtl-lint/badge)](https://scorecard.dev/viewer/?uri=github.com/danielmadii/tailwind-rtl-lint)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Find and fix right-to-left layout bugs before your Arabic, Hebrew or Persian users do.**
@@ -35,7 +36,7 @@ examples/sheet.css
 
 Try it on [`examples/`](examples/), which also has a pair of locale files for the `locales` command.
 
-No config and no dependencies. It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
+No config and no dependencies. Also available as an [ESLint plugin](#eslint). It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
 
 ## Why
 
@@ -102,6 +103,36 @@ This works with flat files (`messages/en.json`, `messages/ar.json`) and with nam
 
 For RTL locales (`ar`, `he`, `fa`, `ur`, `ps`, `ckb` and others), "untranslated" means the value has letters but none in an RTL script. That catches English copied into `ar.json`, which is the most common Arabic i18n bug. For other locales, it means the value is identical to the base. Placeholders are compared as sets across `{name}`, `{{name}}`, ICU `{count, plural, …}`, `%s`/`%1$d` and `:name`, so Arabic's six plural categories don't trigger false alarms. Brand names and other values that should stay as they are can be exempted with `--allow-same "common.brand" --allow-same "legal.*"`.
 
+## ESLint
+
+The same checks ship as an ESLint plugin, so problems show up in your editor as you type and `eslint --fix` fixes them. It works with any parser: typescript-eslint for `.tsx`, vue-eslint-parser, svelte-eslint-parser, astro-eslint-parser, and `@eslint/css` for stylesheets.
+
+```js
+// eslint.config.js
+import rtl from "tailwind-rtl-lint/eslint";
+
+export default [
+  // ...your existing config
+  rtl.configs.recommended,
+];
+```
+
+| Rule | Default | Fixable |
+|---|---|---|
+| `tailwind-rtl/physical-class` | error | yes |
+| `tailwind-rtl/directional-class` | warn | |
+| `tailwind-rtl/deprecated-logical` | warn | yes |
+| `tailwind-rtl/physical-property` | error | yes |
+| `tailwind-rtl/physical-value` | error | yes |
+
+The Tailwind version is detected per file, as with the CLI. To set it or a prefix explicitly:
+
+```js
+{ settings: { "tailwind-rtl": { tailwindVersion: "3.4.17", prefix: "tw-" } } }
+```
+
+The locale checks stay in the CLI, because they compare whole folders rather than single files.
+
 ## CI
 
 ```yaml
@@ -141,7 +172,11 @@ const fixed = applyFixes(source, diagnostics.flatMap((d) => (d.fix ? [d.fix] : [
 
 ## Compared to eslint-plugin-rtl-friendly
 
-[eslint-plugin-rtl-friendly](https://github.com/AhmedBaset/eslint-plugin-rtl-friendly) is a good choice if you only need Tailwind classes in JSX and already run ESLint. This tool needs no ESLint setup. It also covers Vue, Svelte, Astro, HTML and CSS files, inline styles and translation files, and it skips the symmetric, centering and physical-side cases described above.
+[eslint-plugin-rtl-friendly](https://github.com/AhmedBaset/eslint-plugin-rtl-friendly) is a good choice if you only need Tailwind classes in JSX. This tool also covers Vue, Svelte, Astro, HTML and CSS files, inline styles and translation files, follows the installed Tailwind version, and skips the symmetric, centering and physical-side cases described above. It runs with or without ESLint.
+
+## Contributing
+
+Bug reports with a snippet are the most useful thing you can send. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/danielmadii/tailwind-rtl-lint/labels/good%20first%20issue).
 
 ## License
 

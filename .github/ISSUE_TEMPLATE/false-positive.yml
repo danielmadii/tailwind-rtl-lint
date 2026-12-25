@@ -1,0 +1,31 @@
+name: False positive
+description: Something is flagged but is correct in a right-to-left layout
+labels: [false positive]
+body:
+  - type: textarea
+    id: snippet
+    attributes:
+      label: Code
+      description: The smallest snippet that reproduces it.
+      render: tsx
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What was reported
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it's correct
+      description: For example, "the element is a slider thumb, which stays left-to-right in every locale".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: tailwind-rtl-lint and Tailwind versions
+      placeholder: tailwind-rtl-lint 0.2.0, tailwindcss 4.3.5

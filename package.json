@@ -1,7 +1,7 @@
 {
   "name": "tailwind-rtl-lint",
-  "version": "0.1.0",
-  "description": "Find and fix RTL bugs: physical Tailwind classes (ml-4 → ms-4), physical CSS properties, and missing or untranslated keys in Arabic, Hebrew and Persian locale files.",
+  "version": "0.2.0",
+  "description": "Find and fix RTL bugs: physical Tailwind classes (ml-4 → ms-4), physical CSS properties, and missing or untranslated keys in Arabic, Hebrew and Persian locale files. CLI and ESLint plugin.",
   "keywords": [
     "rtl",
     "tailwind",
@@ -11,7 +11,10 @@
     "i18n",
     "lint",
     "logical-properties",
-    "bidi"
+    "bidi",
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin"
   ],
   "homepage": "https://github.com/danielmadii/tailwind-rtl-lint#readme",
   "bugs": "https://github.com/danielmadii/tailwind-rtl-lint/issues",
@@ -32,6 +35,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./eslint": {
+      "types": "./dist/eslint.d.ts",
+      "default": "./dist/eslint.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -46,8 +53,17 @@
     "test": "node --test --test-reporter=spec \"test/**/*.test.ts\"",
     "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
+  "peerDependencies": {
+    "eslint": ">=9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "eslint": "^10.17.0",
     "typescript": "^6.0.3"
   }
 }

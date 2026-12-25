@@ -24,8 +24,12 @@ jobs:
       - name: Check tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
       - run: npm test
-      # Skipped until an NPM_TOKEN repository secret exists; the GitHub release is still created.
-      - if: env.NPM_TOKEN != ''
+      # Publishes through npm trusted publishing (OIDC) once the repository variable
+      # NPM_TRUSTED_PUBLISHING is "true", or with an NPM_TOKEN secret. Skipped otherwise;
+      # the GitHub release is still created.
+      - if: env.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true'
+        run: npm install -g npm@^11.5.1
+      - if: env.NPM_TOKEN != '' || vars.NPM_TRUSTED_PUBLISHING == 'true'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}
