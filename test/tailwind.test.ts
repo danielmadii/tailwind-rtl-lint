@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { applyFixes, lintSource } from "../src/lint.ts";
 import { parseClass } from "../src/tailwind.ts";
 
-const lint = (src: string, file = "a.tsx", prefix?: string) => lintSource(src, file, { prefix });
+const lint = (src: string, file = "a.tsx", prefix?: string, tailwindVersion?: string) => lintSource(src, file, { prefix, tailwindVersion });
 const messages = (src: string, file?: string, prefix?: string) => lint(src, file, prefix).map((d) => d.message);
 const fix = (src: string, file = "a.tsx", prefix?: string) =>
   applyFixes(src, lint(src, file, prefix).flatMap((d) => (d.fix ? [d.fix] : [])));
@@ -15,9 +15,9 @@ describe("physical classes", () => {
     ["pl-2", "ps-2"],
     ["pr-[3px]", "pe-[3px]"],
     ["-ml-2", "-ms-2"],
-    ["left-0", "start-0"],
-    ["right-4", "end-4"],
-    ["-right-px", "-end-px"],
+    ["left-0", "inset-s-0"],
+    ["right-4", "inset-e-4"],
+    ["-right-px", "-inset-e-px"],
     ["text-left", "text-start"],
     ["text-right", "text-end"],
     ["float-left", "float-start"],
@@ -65,7 +65,7 @@ describe("RTL-aware code is not flagged", () => {
   });
   it("skips the left-1/2 -translate-x-1/2 centering idiom", () => {
     assert.deepEqual(messages(`<div className="absolute left-1/2 -translate-x-1/2" />`), []);
-    assert.deepEqual(messages(`<div className="absolute left-1/2" />`), ["left-1/2 → start-1/2"]);
+    assert.deepEqual(messages(`<div className="absolute left-1/2" />`), ["left-1/2 → inset-s-1/2"]);
   });
   it("respects disable comments", () => {
     const src = `// rtl-lint-disable-next-line\nconst a = cn("ml-2");\nconst b = cn("ml-2"); // rtl-lint-disable-line\nconst c = cn("ml-2");`;
@@ -116,5 +116,26 @@ describe("Tailwind prefix", () => {
   });
   it("parses variants without splitting inside brackets", () => {
     assert.deepEqual(parseClass("[&:hover]:md:ml-2")?.variants, ["[&:hover]", "md"]);
+  });
+});
+
+describe("Tailwind versions", () => {
+  const at = (version: string, src: string) => lint(src, "a.tsx", undefined, version);
+  it("suggests start-*/end-* before 4.2 and inset-s-*/inset-e-* from 4.2", () => {
+    assert.deepEqual(at("3.4.17", `<i className="left-0" />`).map((d) => d.message), ["left-0 → start-0"]);
+    assert.deepEqual(at("4.1.0", `<i className="left-0" />`).map((d) => d.message), ["left-0 → start-0"]);
+    assert.deepEqual(at("4.2.0", `<i className="left-0" />`).map((d) => d.message), ["left-0 → inset-s-0"]);
+  });
+  it("flags start-*/end-* as deprecated from 4.2, with a fix", () => {
+    const [d] = at("4.3.5", `<i className="md:-start-2" />`);
+    assert.equal(d!.rule, "tailwind/deprecated-logical");
+    assert.equal(d!.fix!.text, "md:-inset-s-2");
+    assert.deepEqual(at("4.1.0", `<i className="start-2 col-start-2" />`), []);
+  });
+  it("reports float/clear on 3.3 without suggesting classes that don't exist yet", () => {
+    const [d] = at("3.3.7", `<i className="float-left" />`);
+    assert.equal(d!.fix, undefined);
+    assert.match(d!.message, /need Tailwind 3\.4/);
+    assert.equal(at("3.4.0", `<i className="float-left" />`)[0]!.fix!.text, "float-start");
   });
 });

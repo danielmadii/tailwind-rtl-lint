@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
-import { collectFiles } from "./files.ts";
+import { collectFiles, detectTailwindVersion } from "./files.ts";
 import { applyFixes, lintSource, SOURCE_EXTENSIONS } from "./lint.ts";
 import { checkLocales } from "./locales.ts";
 import { format, FORMATS, summarize, type Format } from "./report.ts";
@@ -20,6 +20,7 @@ Options
   --fix                 Rewrite physical classes and properties to logical ones
   --format <name>       text | json | github  (github prints PR annotations in Actions)
   --prefix <prefix>     Tailwind prefix, e.g. tw- (v3) or tw: (v4)
+  --tailwind <version>  Tailwind version to target (default: the one each file resolves to, else latest)
   --ignore <glob>       Skip matching paths (repeatable), e.g. "**/*.stories.tsx"
   --max-warnings <n>    Exit 1 if there are more than n warnings
   --quiet               Report errors only
@@ -41,6 +42,7 @@ function main(argv: string[]): number {
       fix: { type: "boolean" },
       format: { type: "string" },
       prefix: { type: "string" },
+      tailwind: { type: "string" },
       ignore: { type: "string", multiple: true },
       "max-warnings": { type: "string" },
       quiet: { type: "boolean" },
@@ -75,7 +77,7 @@ function main(argv: string[]): number {
     for (const file of files) {
       const text = readFileSync(file, "utf8");
       const name = relative(process.cwd(), file) || file;
-      const found = lintSource(text, name, { prefix: v.prefix });
+      const found = lintSource(text, name, { prefix: v.prefix, tailwindVersion: v.tailwind ?? detectTailwindVersion(file) });
       if (v.fix) {
         const fixes = found.flatMap((d) => (d.fix ? [d.fix] : []));
         if (fixes.length) {

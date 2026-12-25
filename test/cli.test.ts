@@ -30,6 +30,19 @@ describe("cli", () => {
     assert.match(r.stdout, /4 problems \(3 errors, 1 warning\)/);
   });
 
+  it("follows the Tailwind version each file resolves to, or --tailwind", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rtl-"));
+    mkdirSync(join(dir, "old", "node_modules", "tailwindcss"), { recursive: true });
+    writeFileSync(join(dir, "old", "node_modules", "tailwindcss", "package.json"), JSON.stringify({ name: "tailwindcss", version: "3.4.17" }));
+    writeFileSync(join(dir, "old", "a.tsx"), `<i className="left-0" />`);
+    mkdirSync(join(dir, "new"));
+    writeFileSync(join(dir, "new", "a.tsx"), `<i className="left-0" />`);
+    const out = run(dir).stdout;
+    assert.match(out, /old\/a\.tsx\n.*left-0 → start-0/);
+    assert.match(out, /new\/a\.tsx\n.*left-0 → inset-s-0/);
+    assert.match(run(dir, "--tailwind", "4.0.0", "new").stdout, /left-0 → start-0/);
+  });
+
   it("--ignore skips matching files", () => {
     const r = run(project(), "--ignore", "**/*.stories.tsx");
     assert.match(r.stdout, /3 problems/);

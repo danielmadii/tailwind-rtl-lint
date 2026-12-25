@@ -29,4 +29,6 @@ export interface RawDiagnostic {
 export interface LintOptions {
   /** Tailwind `prefix` option, e.g. "tw-" or "tw:" */
   prefix?: string;
+  /** Installed Tailwind version, which decides e.g. `start-4` (< 4.2) vs `inset-s-4`. Latest when unset. */
+  tailwindVersion?: string;
 }
