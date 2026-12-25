@@ -180,6 +180,16 @@ const DIRECTIONAL_RULES: DirectionalRule[] = [
     message: (u) => `${u} anchors transforms to a physical side; add an rtl: variant with the mirrored origin if it matters`,
     rtlCounterpart: /^origin-/,
   },
+  {
+    pattern: /^bg-(left|right|left-top|left-bottom|right-top|right-bottom|top-left|top-right|bottom-left|bottom-right)$/,
+    message: (u) => `${u} positions the background on a physical side; add an rtl: variant with the mirrored position if it matters`,
+    rtlCounterpart: /^bg-(left|right|center|top|bottom|left-top|left-bottom|right-top|right-bottom|top-left|top-right|bottom-left|bottom-right)$|^bg-\[position:/,
+  },
+  {
+    pattern: /^object-(left|right|left-top|left-bottom|right-top|right-bottom|top-left|top-right|bottom-left|bottom-right)$/,
+    message: (u) => `${u} positions replaced content on a physical side; add an rtl: variant with the mirrored position if it matters`,
+    rtlCounterpart: /^object-(left|right|center|top|bottom|left-top|left-bottom|right-top|right-bottom|top-left|top-right|bottom-left|bottom-right)$|^object-\[/,
+  },
 ];
 
 const isDirectionVariant = (v: string) => /^(rtl|ltr)$|\[dir=|:dir\(/.test(v);

@@ -75,13 +75,32 @@ describe("RTL-aware code is not flagged", () => {
 });
 
 describe("directional warnings", () => {
-  it("warns on space-x, divide-x, translate-x, gradients and origins without an rtl: counterpart", () => {
-    const ds = lint(`<div className="space-x-2 divide-x translate-x-4 bg-linear-to-r origin-top-left" />`);
-    assert.equal(ds.length, 5);
-    assert.ok(ds.every((d) => d.severity === "warning" && !d.fix));
+  it("warns on space-x, divide-x, translate-x, gradients, origins, bg and object positions without an rtl: counterpart", () => {
+    const ds = lint(`<div className="space-x-2 divide-x translate-x-4 bg-linear-to-r origin-top-left bg-right object-left" />`);
+    assert.equal(ds.length, 7);
+    assert.ok(ds.every((d) => d.rule === "tailwind/directional-class" && d.severity === "warning" && !d.fix));
+  });
+  it("warns on compound v3 and v4 bg-* and object-* physical positions", () => {
+    const ds = lint(
+      `<div className="bg-left-top bg-right-bottom bg-top-left bg-bottom-right object-left-bottom object-right-top object-top-right object-bottom-left" />`,
+    );
+    assert.equal(ds.length, 8);
+    assert.ok(ds.every((d) => d.rule === "tailwind/directional-class" && d.severity === "warning" && !d.fix));
+  });
+  it("leaves non-directional bg-* and object-* classes alone", () => {
+    assert.deepEqual(messages(`<div className="bg-center bg-top bg-red-500 bg-cover object-center object-top object-cover" />`), []);
   });
   it("is satisfied by the rtl: counterpart", () => {
-    assert.deepEqual(messages(`<div className="space-x-2 rtl:space-x-reverse translate-x-4 rtl:-translate-x-4" />`), []);
+    assert.deepEqual(
+      messages(
+        `<div className="space-x-2 rtl:space-x-reverse translate-x-4 rtl:-translate-x-4 bg-[url(/hero.svg)] bg-right rtl:bg-left object-left-top rtl:object-right-top" />`,
+      ),
+      [],
+    );
+  });
+  it("does not treat unrelated rtl:bg-* or rtl:object-* utilities as position counterparts", () => {
+    assert.equal(lint(`<div className="bg-right rtl:bg-red-500" />`).length, 1);
+    assert.equal(lint(`<div className="object-left rtl:object-cover" />`).length, 1);
   });
 });
 
