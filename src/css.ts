@@ -32,6 +32,8 @@ const VALUE_PROPERTIES: Record<string, Record<string, string>> = {
   clear: { left: "inline-start", right: "inline-end" },
 };
 
+const DIRECTIONAL_VALUE_PROPERTIES = ["background-position-x", "background-position", "transform-origin"];
+
 const toCamel = (s: string) => s.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const JS_PROPERTIES = Object.fromEntries(Object.entries(CSS_PROPERTIES).map(([k, v]) => [toCamel(k), toCamel(v)]));
 const JS_VALUE_PROPERTIES = Object.fromEntries(Object.entries(VALUE_PROPERTIES).map(([k, v]) => [toCamel(k), v]));
@@ -42,6 +44,9 @@ const longestFirst = (keys: string[]) => [...keys].sort((a, b) => b.length - a.l
 // A declaration starts after `{`, `;` or whitespace, which rules out selectors like `.left:hover`.
 const CSS_DECL = new RegExp(`(?<=[{;\\s])(${longestFirst(Object.keys(CSS_PROPERTIES))})(\\s*:\\s*)([^;}]*)`, "g");
 const CSS_VALUE_DECL = new RegExp(`(?<=[{;\\s])(${Object.keys(VALUE_PROPERTIES).map(escape).join("|")})(\\s*:\\s*)(left|right)\\b`, "g");
+const CSS_DIRECTIONAL_VALUE_DECL = new RegExp(`(?<=[{;\\s])(${longestFirst(DIRECTIONAL_VALUE_PROPERTIES)})(\\s*:\\s*)([^;}]*)`, "g");
+const PHYSICAL_SIDE_KEYWORD = /(?<![-\w])(left|right)(?![-\w])/i;
+const HAS_RTL_OVERRIDE = /:dir\(\s*rtl\s*\)|\[\s*dir\s*=\s*["']?rtl["']?(?:\s+i)?\s*\]/i;
 const JS_DECL = new RegExp(`(?<=[{,\\s])(${longestFirst(Object.keys(JS_PROPERTIES))})(\\s*:)`, "g");
 const JS_VALUE_DECL = new RegExp(`(?<=[{,\\s])(${Object.keys(JS_VALUE_PROPERTIES).join("|")})(\\s*:\\s*)(["'])(left|right)\\3`, "g");
 
@@ -84,6 +89,19 @@ export function checkCss(text: string, region: Region): RawDiagnostic[] {
       message: `${prop}: ${value} → ${prop}: ${replacement}`,
       fix: { start: valueOffset, end: valueOffset + value!.length, text: replacement },
     });
+  }
+  if (!HAS_RTL_OVERRIDE.test(code)) {
+    for (const m of code.matchAll(CSS_DIRECTIONAL_VALUE_DECL)) {
+      const [, prop, , value] = m;
+      const trimmed = value!.trim();
+      if (!PHYSICAL_SIDE_KEYWORD.test(trimmed)) continue;
+      out.push({
+        offset: region.start + m.index,
+        rule: "css/directional-value",
+        severity: "warning",
+        message: `${prop}: ${trimmed} anchors to a physical side; add a :dir(rtl) or [dir=rtl] override if the position is directional`,
+      });
+    }
   }
   return out;
 }

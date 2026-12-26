@@ -24,6 +24,32 @@ describe("CSS", () => {
       assert.equal(lintSource(`<template></template>\n<style scoped>\n.a { margin-right: 2px }\n</style>`, file)[0]?.line, 3, file);
     }
   });
+  it("warns on background-position and transform-origin with left or right without an RTL override", () => {
+    const src = `.hero { background-position: right center; }\n.bg { background-position-x: left; }\n.menu { transform-origin: top left; }`;
+    const ds = lintSource(src, "a.css");
+    assert.equal(ds.length, 3);
+    assert.ok(ds.every((d) => d.rule === "css/directional-value" && d.severity === "warning" && !d.fix));
+    assert.ok(ds.every((d) => d.message.includes("add a :dir(rtl) or [dir=rtl] override if the position is directional")));
+  });
+  it("stays quiet when the stylesheet has a :dir(rtl) or [dir=rtl] override or non-directional values", () => {
+    assert.deepEqual(
+      lintSource(`.hero { background-position: right center; }\n:dir(rtl) .hero { background-position: left center; }`, "a.css"),
+      [],
+    );
+    assert.deepEqual(
+      lintSource(`.menu { transform-origin: top left; }\n[dir="rtl"] .menu { transform-origin: top right; }`, "a.css"),
+      [],
+    );
+    assert.deepEqual(
+      lintSource(`.hero { background-position: center top; transform-origin: 50% 50%; background-position-x: var(--hero-left-offset); }`, "a.css"),
+      [],
+    );
+  });
+  it("ignores commented-out RTL overrides when checking directional values", () => {
+    const ds = lintSource(`/* [dir="rtl"] .hero { background-position: left center; } */\n.hero { background-position: right center; }`, "a.css");
+    assert.equal(ds.length, 1);
+    assert.equal(ds[0]!.rule, "css/directional-value");
+  });
 });
 
 describe("JSX inline styles", () => {
