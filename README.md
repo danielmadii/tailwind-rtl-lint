@@ -65,7 +65,7 @@ Suggestions match the Tailwind version each file resolves to, found the way Node
 
 ### Directional utilities (`tailwind/directional-class`, warnings)
 
-These have no logical form, so the linter tells you what to add instead: `space-x-*` and `divide-x-*` (add `rtl:space-x-reverse`), `translate-x-*` (add a mirrored `rtl:` translate, for example on a switch thumb), `bg-linear-to-r` and `bg-gradient-to-r`, and `origin-left`. A class list that already has the `rtl:` counterpart passes.
+These have no logical form, so the linter tells you what to add instead: `space-x-*` and `divide-x-*` (add `rtl:space-x-reverse`), `translate-x-*` (add a mirrored `rtl:` translate, for example on a switch thumb), `bg-linear-to-r` and `bg-gradient-to-r`, `origin-left`, `bg-left`/`bg-right` and `object-left`/`object-right`. A class list that already has the `rtl:` counterpart passes.
 
 ### CSS and inline styles (`css/*`, `style/*`, fixable)
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Warn on physical background and object position classes (`bg-left`, `bg-right`, `bg-left-top`, `object-left`, `object-right`, etc.) without an `rtl:` counterpart.
+
 ## 0.2.0
 
 - ESLint plugin at `tailwind-rtl-lint/eslint` with a `recommended` config and five rules (`physical-class`, `directional-class`, `deprecated-logical`, `physical-property`, `physical-value`). It works with any parser, including typescript-eslint, vue-eslint-parser and `@eslint/css`, and reads `prefix` and `tailwindVersion` from `settings["tailwind-rtl"]`.
