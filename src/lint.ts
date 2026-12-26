@@ -45,7 +45,7 @@ export function lintSource(text: string, file: string, opts: LintOptions = {}): 
     // @apply lists in stylesheets.
     for (const region of classRegions(text)) raw.push(...checkClassList(tokenize(text, region), opts));
   } else {
-    for (const region of classRegions(text)) raw.push(...checkClassList(tokenize(text, region), opts));
+    for (const region of classRegions(text, ext)) raw.push(...checkClassList(tokenize(text, region), opts));
     for (const region of styleBlocks(text)) raw.push(...checkCss(text, region));
     if ([".jsx", ".tsx", ".js", ".ts", ".mjs", ".cjs", ".mdx", ".astro"].includes(ext)) {
       for (const region of inlineStyleObjects(text)) raw.push(...checkInlineStyle(text, region));

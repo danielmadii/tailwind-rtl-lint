@@ -49,12 +49,13 @@ function skipString(text: string, start: number): number {
 
 const ATTR_QUOTED = /(?:\b|:)(?:class|className|class:list|ngClass|tw)\]?\s*=\s*(["'`])/g;
 const ATTR_EXPRESSION = /\b(?:class|className|class:list)\s*=\s*\{/g;
+const SVELTE_CLASS_DIRECTIVE = /(?<=\s)class:((?:[^\s=/>'"`{}(),;]|\/(?!>))+)(?=\s|=|\/?>|$)/g;
 const CLASS_HELPER = /\b(?:cn|clsx|classnames|classNames|cva|cx|twMerge|twJoin|tv)\s*\(/g;
 const TAGGED_TEMPLATE = /\btw(?:\.\w+)?`/g;
 const APPLY = /@apply\s+([^;{}]+)/g;
 
 /** Finds the parts of a file that hold Tailwind class lists. */
-export function classRegions(text: string): Region[] {
+export function classRegions(text: string, ext?: string): Region[] {
   const regions: Region[] = [];
   for (const m of text.matchAll(ATTR_QUOTED)) {
     const quoteAt = m.index + m[0].length - 1;
@@ -64,6 +65,14 @@ export function classRegions(text: string): Region[] {
     for (const m of text.matchAll(re)) {
       const open = m.index + m[0].length - 1;
       regions.push({ start: open + 1, end: matchBracket(text, open) - 1 });
+    }
+  }
+  if (ext === ".svelte") {
+    for (const m of text.matchAll(SVELTE_CLASS_DIRECTIVE)) {
+      const name = m[1]!;
+      if (name === "list") continue;
+      const start = m.index + "class:".length;
+      regions.push({ start, end: start + name.length });
     }
   }
   for (const m of text.matchAll(TAGGED_TEMPLATE)) {

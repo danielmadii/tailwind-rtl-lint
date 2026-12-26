@@ -117,6 +117,17 @@ describe("where classes are found", () => {
     assert.deepEqual(messages(`.btn { @apply ml-2 px-4; }`, "a.css"), ["ml-2 → ms-2"]);
     assert.deepEqual(messages(`<style>.x { @apply pr-2; }</style>`, "a.svelte"), ["pr-2 → pe-2"]);
   });
+  it("reads and fixes Svelte class: directives without treating class:list as a class", () => {
+    const src = `<div class:ml-4={open} class:md:pr-2={wide} class:left-1/2={pos} class:rtl:mr-4={open} class="flex"></div>`;
+    assert.deepEqual(messages(src, "a.svelte"), ["ml-4 → ms-4", "md:pr-2 → md:pe-2", "left-1/2 → inset-s-1/2"]);
+    assert.equal(
+      fix(src, "a.svelte"),
+      `<div class:ms-4={open} class:md:pe-2={wide} class:inset-s-1/2={pos} class:rtl:mr-4={open} class="flex"></div>`,
+    );
+    assert.equal(fix(`<div class:text-left/>`, "a.svelte"), `<div class:text-start/>`);
+    assert.deepEqual(messages(`<div class:list={["ml-3"]} />`, "a.astro"), ["ml-3 → ms-3"]);
+    assert.deepEqual(messages(`<div class:list={["ml-3"]} />`, "a.svelte"), ["ml-3 → ms-3"]);
+  });
   it("ignores look-alike strings outside class contexts", () => {
     assert.deepEqual(messages(`const branch = "pr-42"; const side = "left-0";`), []);
   });
