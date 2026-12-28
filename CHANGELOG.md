@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Warn when an ICU plural in a translation is missing categories used by its locale (`locales/plural-categories`).
 - Warn on physical background and object position classes (`bg-left`, `bg-right`, `bg-left-top`, `object-left`, `object-right`, etc.) without an `rtl:` counterpart.
 
 ## 0.2.0

@@ -1,0 +1,7 @@
+{
+  "items": "{count, plural, one {# element} other {# elementów}}",
+  "exact": "{n, plural, one {# książka} few {# książki} many {# książek} other {# książki}}",
+  "offset": "{n, plural, offset:1 =1 {Tylko ty} one {Ty i jedna osoba} few {Ty i # osoby} many {Ty i # osób} other {Ty i # osoby}}",
+  "nested": "{a, plural, one {Jedna grupa} few {# grupy} many {# grup} other {{b, plural, one {Jeden element} few {# elementy} many {# elementów} other {# elementu}}}}",
+  "literal": "'{n, plural, other {#}}' {x, select, other {Grupa A}} {y, selectordinal, other {#}}"
+}

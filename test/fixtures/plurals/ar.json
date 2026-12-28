@@ -1,0 +1,7 @@
+{
+  "items": "{ count , plural ,\n one {عنصر واحد} other {# عناصر} }",
+  "exact": "{n, plural, =0 {لا كتب} =1 {كتاب واحد} =2 {كتابان} few {# كتب} many {# كتابًا} other {# كتاب}}",
+  "offset": "{n, plural, offset:1 =1 {أنت فقط} zero {أنت} two {أنت واثنان} few {أنت و# آخرون} many {أنت و# آخرين} other {أنت و# آخرين}}",
+  "nested": "{a, plural, one {واحد} other {{b, plural, zero {لا شيء} two {اثنان} few {قليل} many {كثير} other {#}}}}",
+  "literal": "'{n, plural, other {#}}' {x, select, other {أ}} {y, selectordinal, other {#}}"
+}
