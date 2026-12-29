@@ -4,8 +4,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const cli = new URL("../src/cli.ts", import.meta.url).pathname;
+const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const run = (cwd: string, ...args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd, encoding: "utf8" });
 
 function project(): string {
@@ -24,8 +25,8 @@ describe("cli", () => {
     const dir = project();
     const r = run(dir);
     assert.equal(r.status, 1);
-    assert.match(r.stdout, /src\/page\.tsx[\s\S]*ml-4 → ms-4/);
-    assert.match(r.stdout, /src\/app\.css[\s\S]*margin-left → margin-inline-start/);
+    assert.match(r.stdout, /src[\\/]page\.tsx[\s\S]*ml-4 → ms-4/);
+    assert.match(r.stdout, /src[\\/]app\.css[\s\S]*margin-left → margin-inline-start/);
     assert.doesNotMatch(r.stdout, /node_modules/);
     assert.match(r.stdout, /4 problems \(3 errors, 1 warning\)/);
   });
@@ -38,8 +39,8 @@ describe("cli", () => {
     mkdirSync(join(dir, "new"));
     writeFileSync(join(dir, "new", "a.tsx"), `<i className="left-0" />`);
     const out = run(dir).stdout;
-    assert.match(out, /old\/a\.tsx\n.*left-0 → start-0/);
-    assert.match(out, /new\/a\.tsx\n.*left-0 → inset-s-0/);
+    assert.match(out, /old[\\/]a\.tsx\n.*left-0 → start-0/);
+    assert.match(out, /new[\\/]a\.tsx\n.*left-0 → inset-s-0/);
     assert.match(run(dir, "--tailwind", "4.0.0", "new").stdout, /left-0 → start-0/);
   });
 
@@ -65,14 +66,14 @@ describe("cli", () => {
 
   it("prints GitHub annotations and JSON", () => {
     const dir = project();
-    assert.match(run(dir, "--format", "github").stdout, /^::error file=src\/app\.css,line=1,col=6,title=css\/physical-property::margin-left/m);
+    assert.match(run(dir, "--format", "github").stdout, /^::error file=src[\\/]app\.css,line=1,col=6,title=css\/physical-property::margin-left/m);
     const json = JSON.parse(run(dir, "--format", "json").stdout);
     assert.equal(json.length, 4);
     assert.equal(json[0].fixable, true);
   });
 
   it("checks locales", () => {
-    const fixtures = new URL("./fixtures/flat", import.meta.url).pathname;
+    const fixtures = fileURLToPath(new URL("./fixtures/flat", import.meta.url));
     const r = run(process.cwd(), "locales", fixtures, "--quiet");
     assert.equal(r.status, 1);
     assert.match(r.stdout, /placeholder-mismatch/);

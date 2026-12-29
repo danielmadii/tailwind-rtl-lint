@@ -109,6 +109,30 @@ describe("where classes are found", () => {
     const html = `<a class="ml-1"></a><b :class="{ 'ml-2': on }"></b><c class:list={["ml-3"]}></c><d [ngClass]="'ml-4'"></d><e tw="ml-5"></e>`;
     assert.deepEqual(messages(html, "a.vue"), ["ml-1 → ms-1", "ml-2 → ms-2", "ml-3 → ms-3", "ml-4 → ms-4", "ml-5 → ms-5"]);
   });
+  it("reads and fixes Angular single-class bindings without editing their expressions", () => {
+    const src = `<div
+  [class.pl-2]="isOpen"
+  [class.md:pr-4]="wide"
+  [class.ml-[3px]]="active"
+  [class.left-1/2]="position"
+  [class.ms-2]="logical"
+  [class.rtl:mr-4]="rtl"
+  [class]="dynamicClass"
+  [attr.data-name]="'ml-9'"
+></div>`;
+    assert.deepEqual(messages(src, "a.html"), [
+      "pl-2 → ps-2", "md:pr-4 → md:pe-4", "ml-[3px] → ms-[3px]", "left-1/2 → inset-s-1/2",
+    ]);
+    assert.deepEqual(lint(src, "a.html").map(d => [d.line, d.column]), [[2, 10], [3, 10], [4, 10], [5, 10]]);
+    const expected = src.replace("[class.pl-2]", "[class.ps-2]")
+      .replace("[class.md:pr-4]", "[class.md:pe-4]")
+      .replace("[class.ml-[3px]]", "[class.ms-[3px]]")
+      .replace("[class.left-1/2]", "[class.inset-s-1/2]");
+    assert.equal(fix(src, "a.html"), expected);
+    assert.equal(fix(expected, "a.html"), expected);
+    const inline = 'const template = `<p [class.ml-4]="name === \'mr-2\'"></p>`;';
+    assert.equal(fix(inline, "a.ts"), inline.replace("[class.ml-4]", "[class.ms-4]"));
+  });
   it("reads cn, clsx, cva, twMerge calls and className expressions, including nested ones", () => {
     const src = `const b = cva("ml-1", { variants: { size: { sm: "pl-2" } } });\n<div className={cn(clsx("ml-3"), active && "mr-4", \`pl-5 \${x}\`)} />\ntwMerge('text-left')`;
     assert.deepEqual(messages(src), ["ml-1 → ms-1", "pl-2 → ps-2", "ml-3 → ms-3", "mr-4 → me-4", "pl-5 → ps-5", "text-left → text-start"]);

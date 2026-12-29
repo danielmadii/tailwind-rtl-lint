@@ -49,6 +49,7 @@ function skipString(text: string, start: number): number {
 
 const ATTR_QUOTED = /(?:\b|:)(?:class|className|class:list|ngClass|tw)\]?\s*=\s*(["'`])/g;
 const ATTR_EXPRESSION = /\b(?:class|className|class:list)\s*=\s*\{/g;
+const ANGULAR_CLASS_BINDING = /(?<=\s)\[class\.((?:[^\s\[\]="'`<>]|\[[^\s\[\]"'`<>]+\])+)\]\s*=\s*["']/g;
 const SVELTE_CLASS_DIRECTIVE = /(?<=\s)class:((?:[^\s=/>'"`{}(),;]|\/(?!>))+)(?=\s|=|\/?>|$)/g;
 const CLASS_HELPER = /\b(?:cn|clsx|classnames|classNames|cva|cx|twMerge|twJoin|tv)\s*\(/g;
 const TAGGED_TEMPLATE = /\btw(?:\.\w+)?`/g;
@@ -65,6 +66,12 @@ export function classRegions(text: string, ext?: string): Region[] {
     for (const m of text.matchAll(re)) {
       const open = m.index + m[0].length - 1;
       regions.push({ start: open + 1, end: matchBracket(text, open) - 1 });
+    }
+  }
+  if (ext === ".html" || ext === ".htm" || ext === ".ts" || ext === ".js") {
+    for (const m of text.matchAll(ANGULAR_CLASS_BINDING)) {
+      const start = m.index + "[class.".length;
+      regions.push({ start, end: start + m[1]!.length });
     }
   }
   if (ext === ".svelte") {
