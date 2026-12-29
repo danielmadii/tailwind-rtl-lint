@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Support JSON config files (`rtl-lint.config.json` in cwd, or `"tailwind-rtl-lint"` in `package.json`), with CLI flag overrides and exit code 2 on unknown keys or invalid values.
 - Detect and auto-fix physical classes in Angular single-class bindings (e.g. `[class.pl-2]` → `[class.ps-2]`).
 - Warn on physical background and object position classes (`bg-left`, `bg-right`, `bg-left-top`, `object-left`, `object-right`, etc.) without an `rtl:` counterpart.
 
