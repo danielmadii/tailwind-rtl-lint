@@ -52,8 +52,41 @@ const ATTR_EXPRESSION = /\b(?:class|className|class:list)\s*=\s*\{/g;
 const ANGULAR_CLASS_BINDING = /(?<=\s)\[class\.((?:[^\s\[\]="'`<>]|\[[^\s\[\]"'`<>]+\])+)\]\s*=\s*["']/g;
 const SVELTE_CLASS_DIRECTIVE = /(?<=\s)class:((?:[^\s=/>'"`{}(),;]|\/(?!>))+)(?=\s|=|\/?>|$)/g;
 const CLASS_HELPER = /\b(?:cn|clsx|classnames|classNames|cva|cx|twMerge|twJoin|tv)\s*\(/g;
+const BLADE_CLASS = /(?<![@\w])@class\s*\(\s*\[/g;
 const TAGGED_TEMPLATE = /\btw(?:\.\w+)?`/g;
 const APPLY = /@apply\s+([^;{}]+)/g;
+
+/**
+ * Finds the class lists in the array of a Blade `@class([...])`: an item that is only a string,
+ * or the string key of a `'class' => $condition` pair. Strings in a condition aren't classes.
+ */
+function bladeClassLists(text: string, start: number, end: number): Region[] {
+  const regions: Region[] = [];
+  let itemStart = true;
+  for (let i = start; i < end; i++) {
+    const ch = text[i]!;
+    if (ch === "'" || ch === '"') {
+      const close = skipString(text, i);
+      if (itemStart && /^(?:\s|\/\*[\s\S]*?\*\/)*(?:,|=>|$)/.test(text.slice(close + 1, end))) regions.push({ start: i + 1, end: close });
+      i = close;
+      itemStart = false;
+    } else if (text.startsWith("//", i)) {
+      const nl = text.indexOf("\n", i);
+      i = nl === -1 ? end : nl;
+    } else if (text.startsWith("/*", i)) {
+      const close = text.indexOf("*/", i + 2);
+      i = close === -1 ? end : close + 1;
+    } else if (ch in CLOSER) {
+      i = matchBracket(text, i) - 1;
+      itemStart = false;
+    } else if (ch === ",") {
+      itemStart = true;
+    } else if (ch.trim()) {
+      itemStart = false;
+    }
+  }
+  return regions;
+}
 
 /** Finds the parts of a file that hold Tailwind class lists. */
 export function classRegions(text: string, ext?: string): Region[] {
@@ -66,6 +99,12 @@ export function classRegions(text: string, ext?: string): Region[] {
     for (const m of text.matchAll(re)) {
       const open = m.index + m[0].length - 1;
       regions.push({ start: open + 1, end: matchBracket(text, open) - 1 });
+    }
+  }
+  if (ext === ".php") {
+    for (const m of text.matchAll(BLADE_CLASS)) {
+      const open = m.index + m[0].length - 1;
+      regions.push(...bladeClassLists(text, open + 1, matchBracket(text, open) - 1));
     }
   }
   if (ext === ".html" || ext === ".htm" || ext === ".ts" || ext === ".js") {

@@ -81,7 +81,7 @@ Not every physical class is a bug. These are skipped:
 - **Physical-side variants** such as `data-[side=left]:border-r` (Radix positions popovers by physical side) or `[&[align=right]]:text-right`.
 - **Strings outside class contexts**: `const branch = "pr-42"` isn't a class.
 
-Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in `` tw`…` `` templates, and in `@apply`.
+Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in Blade `@class([...])` directives, in `` tw`…` `` templates, and in `@apply`.
 
 To silence a line, use `// rtl-lint-disable-next-line` or `// rtl-lint-disable-line`. Put `/* rtl-lint-disable-file */` near the top of a file to skip it entirely.
 
