@@ -91,7 +91,17 @@ To silence a line, use `// rtl-lint-disable-next-line` or `// rtl-lint-disable-l
 npx tailwind-rtl-lint locales messages --base en
 ```
 
-This works with flat files (`messages/en.json`, `messages/ar.json`) and with namespace folders (`locales/en/common.json`, `locales/ar/common.json`), which covers next-intl, i18next, vue-i18n and most other setups.
+The command reads JSON, `.yml` and `.yaml` files. Use flat files such as `messages/en.json` and `messages/ar.yml`, or namespace folders such as `locales/en/common.yaml` and `locales/ar/common.yaml`.
+
+For Rails, a single outer key matching the filename is optional. In `config/locales/ar.yml`, this translation is checked as `nav.home`.
+
+```yaml
+ar:
+  nav:
+    home: "الرئيسية"
+```
+
+YAML support covers nested maps of strings, plain or quoted values, and literal (`|`) and folded (`>`) blocks. Quote a value that starts with a placeholder such as `"{name}"`. Sequences, anchors, aliases, tags and flow collections are unsupported. The error includes the file and line.
 
 | Rule | Severity | Example |
 |---|---|---|
