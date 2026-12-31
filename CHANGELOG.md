@@ -3,8 +3,18 @@
 ## Unreleased
 
 - Warn when an ICU plural in a translation is missing categories used by its locale (`locales/plural-categories`).
-- Detect and auto-fix physical classes in Angular single-class bindings (e.g. `[class.pl-2]` → `[class.ps-2]`).
-- Warn on physical background and object position classes (`bg-left`, `bg-right`, `bg-left-top`, `object-left`, `object-right`, etc.) without an `rtl:` counterpart.
+
+## 0.3.0
+
+- Config file: `rtl-lint.config.json` in the working directory, or a `"tailwind-rtl-lint"` key in `package.json`. CLI flags override it, and unknown keys or invalid values exit with status 2. (#25, @aliraza254)
+- Detect and auto-fix physical classes in Laravel Blade `@class([...])` directives. (#26, @sar-kaar)
+- Detect and auto-fix physical classes in Angular single-class bindings (e.g. `[class.pl-2]` → `[class.ps-2]`). (#22, @askarthemasss)
+- Detect and auto-fix physical classes in Svelte `class:` directives (e.g. `class:ml-2={active}`). (#20, @moaedsamer)
+- Warn on physical background and object position classes (`bg-left`, `bg-right`, `bg-left-top`, `object-left`, `object-right`, etc.) without an `rtl:` counterpart. (#19, @moaedsamer)
+- New `css/directional-value` warning for `background-position`, `background-position-x` and `transform-origin` values anchored to `left` or `right`, unless the file has a `:dir(rtl)` or `[dir=rtl]` override. (#21, @moaedsamer)
+- The CLI tests now pass on Windows and in directories with spaces. (#24, @hodosbuild)
+
+Thanks to @aliraza254, @askarthemasss, @hodosbuild, @moaedsamer and @sar-kaar, who all contributed to this release.
 
 ## 0.2.0
 

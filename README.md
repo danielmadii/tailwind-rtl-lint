@@ -5,7 +5,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielmadii/tailwind-rtl-lint/badge)](https://scorecard.dev/viewer/?uri=github.com/danielmadii/tailwind-rtl-lint)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Find and fix right-to-left layout bugs before your Arabic, Hebrew or Persian users do.**
+**Find and fix right-to-left layout bugs before your Arabic or Persian users do.**
 
 ```bash
 npx tailwind-rtl-lint            # check
@@ -36,7 +36,7 @@ examples/sheet.css
 
 Try it on [`examples/`](examples/), which also has a pair of locale files for the `locales` command.
 
-No config and no dependencies. Also available as an [ESLint plugin](#eslint). It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
+No config needed and no dependencies. Also available as an [ESLint plugin](#eslint). It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
 
 ## Why
 
@@ -69,7 +69,7 @@ These have no logical form, so the linter tells you what to add instead: `space-
 
 ### CSS and inline styles (`css/*`, `style/*`, fixable)
 
-`margin-left`, `padding-right`, `border-left(-width|-color|-style)`, the four corner radii, `left`, `right`, `scroll-margin-*` and `scroll-padding-*`, plus `text-align`, `float` and `clear` values. These are checked in stylesheets, in `<style>` blocks, and in JSX `style={{ marginLeft: 8 }}` objects.
+`margin-left`, `padding-right`, `border-left(-width|-color|-style)`, the four corner radii, `left`, `right`, `scroll-margin-*` and `scroll-padding-*`, plus `text-align`, `float` and `clear` values. These are checked in stylesheets, in `<style>` blocks, and in JSX `style={{ marginLeft: 8 }}` objects. In stylesheets, `background-position` and `transform-origin` values anchored to `left` or `right` get a `css/directional-value` warning unless the file already has a `:dir(rtl)` or `[dir=rtl]` override.
 
 ### What it deliberately leaves alone
 
@@ -81,7 +81,7 @@ Not every physical class is a bug. These are skipped:
 - **Physical-side variants** such as `data-[side=left]:border-r` (Radix positions popovers by physical side) or `[&[align=right]]:text-right`.
 - **Strings outside class contexts**: `const branch = "pr-42"` isn't a class.
 
-Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in `` tw`…` `` templates, and in `@apply`.
+Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular), `class:name` (Svelte) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in Blade `@class([...])` directives, in `` tw`…` `` templates, and in `@apply`.
 
 To silence a line, use `// rtl-lint-disable-next-line` or `// rtl-lint-disable-line`. Put `/* rtl-lint-disable-file */` near the top of a file to skip it entirely.
 
@@ -134,7 +134,7 @@ The Tailwind version is detected per file, as with the CLI. To set it or a prefi
 { settings: { "tailwind-rtl": { tailwindVersion: "3.4.17", prefix: "tw-" } } }
 ```
 
-The locale checks stay in the CLI, because they compare whole folders rather than single files.
+The locale checks stay in the CLI, because they compare whole folders, not single files.
 
 ## CI
 
@@ -157,12 +157,31 @@ tailwind-rtl-lint [paths...]        default: .
   --max-warnings <n>    fail when warnings exceed n
   --quiet               errors only
 
-tailwind-rtl-lint locales <dir>
+tailwind-rtl-lint locales [dir]
   --base <locale>       default: en
   --allow-same <key>    keys allowed to match the base, * wildcards (repeatable)
 ```
 
 `node_modules`, `.git`, `.next`, `dist`, `build`, `out`, `coverage` and similar folders are always skipped.
+
+## Config file
+
+To check options into your repository, add `rtl-lint.config.json` in the working directory or a `"tailwind-rtl-lint"` key in `package.json` (`rtl-lint.config.json` takes precedence). CLI flags override config values, and unknown keys exit with status 2.
+
+```json
+{
+  "prefix": "tw-",
+  "ignore": ["**/*.stories.tsx"],
+  "maxWarnings": 0,
+  "locales": {
+    "dir": "messages",
+    "base": "en",
+    "allowSame": ["common.brand"]
+  }
+}
+```
+
+Supported top-level keys: `prefix`, `tailwind`, `format`, `ignore`, `maxWarnings`, `quiet`, and `locales` (`dir`, `base`, `allowSame`).
 
 ## API
 

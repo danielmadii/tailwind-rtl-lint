@@ -137,6 +137,34 @@ describe("where classes are found", () => {
     const src = `const b = cva("ml-1", { variants: { size: { sm: "pl-2" } } });\n<div className={cn(clsx("ml-3"), active && "mr-4", \`pl-5 \${x}\`)} />\ntwMerge('text-left')`;
     assert.deepEqual(messages(src), ["ml-1 → ms-1", "pl-2 → ps-2", "ml-3 → ms-3", "mr-4 → me-4", "pl-5 → ps-5", "text-left → text-start"]);
   });
+  it("reads and fixes the class lists of Blade @class directives", () => {
+    const src = [
+      `<div @class([`,
+      `  "ml-4 p-2",`,
+      `  'pr-2' => $active && check($user, ['mr-3', "mr-3"]),`,
+      `  // it's the 'ml-1' side, /* not closed`,
+      `  'pl-4' /* 'ml-2' */ => $side === 'pl-4',`,
+      `  'text-left' => $active ? 'pr-5' : 'mr-6', 'border-l'`,
+      `])></div>`,
+    ].join("\n");
+    assert.deepEqual(lint(src, "a.blade.php").map((d) => `${d.line}:${d.column} ${d.message}`), [
+      "2:4 ml-4 → ms-4",
+      "3:4 pr-2 → pe-2",
+      "5:4 pl-4 → ps-4",
+      "6:4 text-left → text-start",
+      "6:46 border-l → border-s",
+    ]);
+    assert.equal(
+      fix(src, "a.blade.php"),
+      src.replace("ml-4 p-2", "ms-4 p-2").replace("'pr-2' =>", "'pe-2' =>").replace("'pl-4' /*", "'ps-4' /*")
+        .replace("'text-left'", "'text-start'").replace("'border-l'", "'border-s'"),
+    );
+  });
+  it("leaves other @class text alone", () => {
+    for (const src of [`@@class(['ml-4'])`, `@classes(['ml-4'])`, `@class($styles['ml-4'])`, `@class([$prefix . 'ml-4', 'ml-4' . $suffix])`]) {
+      assert.deepEqual(messages(src, "a.blade.php"), [], src);
+    }
+  });
   it("reads @apply in stylesheets and <style> blocks", () => {
     assert.deepEqual(messages(`.btn { @apply ml-2 px-4; }`, "a.css"), ["ml-2 → ms-2"]);
     assert.deepEqual(messages(`<style>.x { @apply pr-2; }</style>`, "a.svelte"), ["pr-2 → pe-2"]);
