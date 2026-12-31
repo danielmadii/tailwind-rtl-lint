@@ -1,6 +1,6 @@
 {
   "name": "tailwind-rtl-lint",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Find and fix RTL bugs: physical Tailwind classes (ml-4 → ms-4), physical CSS properties, and missing or untranslated keys in Arabic, Hebrew and Persian locale files. CLI and ESLint plugin.",
   "keywords": [
     "rtl",

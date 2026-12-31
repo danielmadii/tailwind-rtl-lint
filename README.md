@@ -36,7 +36,7 @@ examples/sheet.css
 
 Try it on [`examples/`](examples/), which also has a pair of locale files for the `locales` command.
 
-No config and no dependencies. Also available as an [ESLint plugin](#eslint). It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
+No config needed and no dependencies. Also available as an [ESLint plugin](#eslint). It works on `.tsx`, `.jsx`, `.vue`, `.svelte`, `.astro`, `.html`, `.mdx`, `.css`, `.scss` and `.less` files.
 
 ## Why
 
@@ -69,7 +69,7 @@ These have no logical form, so the linter tells you what to add instead: `space-
 
 ### CSS and inline styles (`css/*`, `style/*`, fixable)
 
-`margin-left`, `padding-right`, `border-left(-width|-color|-style)`, the four corner radii, `left`, `right`, `scroll-margin-*` and `scroll-padding-*`, plus `text-align`, `float` and `clear` values. These are checked in stylesheets, in `<style>` blocks, and in JSX `style={{ marginLeft: 8 }}` objects.
+`margin-left`, `padding-right`, `border-left(-width|-color|-style)`, the four corner radii, `left`, `right`, `scroll-margin-*` and `scroll-padding-*`, plus `text-align`, `float` and `clear` values. These are checked in stylesheets, in `<style>` blocks, and in JSX `style={{ marginLeft: 8 }}` objects. In stylesheets, `background-position` and `transform-origin` values anchored to `left` or `right` get a `css/directional-value` warning unless the file already has a `:dir(rtl)` or `[dir=rtl]` override.
 
 ### What it deliberately leaves alone
 
@@ -81,7 +81,7 @@ Not every physical class is a bug. These are skipped:
 - **Physical-side variants** such as `data-[side=left]:border-r` (Radix positions popovers by physical side) or `[&[align=right]]:text-right`.
 - **Strings outside class contexts**: `const branch = "pr-42"` isn't a class.
 
-Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in Blade `@class([...])` directives, in `` tw`…` `` templates, and in `@apply`.
+Classes are found in `class`, `className`, `:class`, `class:list`, `[ngClass]`, `[class.name]` (Angular), `class:name` (Svelte) and `tw` attributes, in `cn()`, `clsx()`, `classnames()`, `cva()`, `cx()`, `twMerge()`, `twJoin()` and `tv()` calls, in Blade `@class([...])` directives, in `` tw`…` `` templates, and in `@apply`.
 
 To silence a line, use `// rtl-lint-disable-next-line` or `// rtl-lint-disable-line`. Put `/* rtl-lint-disable-file */` near the top of a file to skip it entirely.
 

@@ -28,4 +28,4 @@ body:
     id: version
     attributes:
       label: tailwind-rtl-lint and Tailwind versions
-      placeholder: tailwind-rtl-lint 0.2.0, tailwindcss 4.3.5
+      placeholder: tailwind-rtl-lint 0.3.0, tailwindcss 4.3.5
