@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Read `.yml` and `.yaml` translations in flat locale files and namespace folders, including Rails locale wrappers.
 - Warn when an ICU plural in a translation is missing categories used by its locale (`locales/plural-categories`).
 
 ## 0.3.0

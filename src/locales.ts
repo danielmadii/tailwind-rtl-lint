@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
 import type { Diagnostic } from "./types.ts";
+import { parseYaml } from "./yaml.ts";
 
 /** Scripts written right to left. Locale codes are matched on their language subtag. */
 export const RTL_LANGUAGES = ["ar", "arc", "ckb", "dv", "fa", "he", "ku", "ps", "sd", "ug", "ur", "yi"];
@@ -32,17 +33,25 @@ function flatten(value: unknown, prefix: string, file: string, source: string, o
   }
 }
 
-function readJson(path: string): { data: unknown; source: string } {
-  const source = readFileSync(path, "utf8");
+const isLocaleFile = (file: string) => [".json", ".yml", ".yaml"].includes(extname(file));
+
+function readLocale(file: string, prefix: string, out: Flat) {
+  const source = readFileSync(file, "utf8");
+  if (extname(file) !== ".json") {
+    for (const { key, value, line } of parseYaml(source, file, basename(file, extname(file)))) {
+      out.set(prefix ? `${prefix}.${key}` : key, { value, file, line });
+    }
+    return;
+  }
   try {
-    return { data: JSON.parse(source), source };
+    flatten(JSON.parse(source), prefix, file, source, out);
   } catch (err) {
-    throw new Error(`${path}: ${(err as Error).message}`);
+    throw new Error(`${file}: ${(err as Error).message}`);
   }
 }
 
 /**
- * Loads either `dir/<locale>.json` files or `dir/<locale>/*.json` namespace folders,
+ * Loads JSON or YAML files from either flat locale files or namespace folders,
  * keyed by locale code. Namespaced keys are prefixed with the file name: `common.title`.
  */
 export function loadLocales(dir: string): Map<string, Flat> {
@@ -52,15 +61,13 @@ export function loadLocales(dir: string): Map<string, Flat> {
     const path = join(dir, entry);
     const flat: Flat = new Map();
     if (statSync(path).isDirectory()) {
-      for (const f of readdirSync(path).filter((f) => f.endsWith(".json")).sort()) {
-        const { data, source } = readJson(join(path, f));
-        flatten(data, basename(f, ".json"), join(path, f), source, flat);
+      for (const f of readdirSync(path).filter(isLocaleFile).sort()) {
+        readLocale(join(path, f), basename(f, extname(f)), flat);
       }
       if (flat.size) locales.set(entry, flat);
-    } else if (extname(entry) === ".json") {
-      const { data, source } = readJson(path);
-      flatten(data, "", path, source, flat);
-      locales.set(basename(entry, ".json"), flat);
+    } else if (isLocaleFile(entry)) {
+      readLocale(path, "", flat);
+      locales.set(basename(entry, extname(entry)), flat);
     }
   }
   return locales;
