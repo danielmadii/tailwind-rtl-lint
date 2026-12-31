@@ -1,0 +1,3 @@
+{
+  "books": "{n, plural, one {# book} other {# books}}"
+}

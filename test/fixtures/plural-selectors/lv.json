@@ -1,0 +1,3 @@
+{
+  "books": "{n, plural, =0 {nav grāmatu} one {# grāmata} other {# grāmatas}}"
+}

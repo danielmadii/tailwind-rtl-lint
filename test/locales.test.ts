@@ -35,6 +35,15 @@ describe("namespaced folders (en/common.json)", () => {
 
 describe("ICU plural categories", () => {
   const warnings = checkLocales(dir("plurals"));
+  const selectors = summary("plural-selectors");
+  it("skips French million-only many but always requires other, even for Polish", () => {
+    assert.ok(!selectors.some((s) => s.includes(" fr:")));
+    assert.ok(selectors.includes('locales/plural-categories pl: "books" is missing plural categories for n: other'));
+  });
+  it("still requires Russian one for 21 and Latvian zero for 10 despite =1 and =0", () => {
+    assert.ok(selectors.includes('locales/plural-categories ru: "books" is missing plural categories for n: one'));
+    assert.ok(selectors.includes('locales/plural-categories lv: "books" is missing plural categories for n: zero'));
+  });
   it("reports missing categories for the target locale, including regional tags", () => {
     const items = warnings.filter((d) => d.message.includes('"items"'));
     assert.deepEqual(items.map((d) => d.message), [

@@ -1,0 +1,3 @@
+{
+  "books": "{n, plural, one {# książka} few {# książki} many {# książek}}"
+}
