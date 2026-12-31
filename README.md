@@ -5,7 +5,7 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielmadii/tailwind-rtl-lint/badge)](https://scorecard.dev/viewer/?uri=github.com/danielmadii/tailwind-rtl-lint)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Find and fix right-to-left layout bugs before your Arabic, Hebrew or Persian users do.**
+**Find and fix right-to-left layout bugs before your Arabic or Persian users do.**
 
 ```bash
 npx tailwind-rtl-lint            # check
