@@ -154,12 +154,31 @@ tailwind-rtl-lint [paths...]        default: .
   --max-warnings <n>    fail when warnings exceed n
   --quiet               errors only
 
-tailwind-rtl-lint locales <dir>
+tailwind-rtl-lint locales [dir]
   --base <locale>       default: en
   --allow-same <key>    keys allowed to match the base, * wildcards (repeatable)
 ```
 
 `node_modules`, `.git`, `.next`, `dist`, `build`, `out`, `coverage` and similar folders are always skipped.
+
+## Config file
+
+To check options into your repository, add `rtl-lint.config.json` in the working directory or a `"tailwind-rtl-lint"` key in `package.json` (`rtl-lint.config.json` takes precedence). CLI flags override config values, and unknown keys exit with status 2.
+
+```json
+{
+  "prefix": "tw-",
+  "ignore": ["**/*.stories.tsx"],
+  "maxWarnings": 0,
+  "locales": {
+    "dir": "messages",
+    "base": "en",
+    "allowSame": ["common.brand"]
+  }
+}
+```
+
+Supported top-level keys: `prefix`, `tailwind`, `format`, `ignore`, `maxWarnings`, `quiet`, and `locales` (`dir`, `base`, `allowSame`).
 
 ## API
 

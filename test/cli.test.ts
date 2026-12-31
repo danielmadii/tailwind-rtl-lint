@@ -84,4 +84,57 @@ describe("cli", () => {
     assert.equal(run(process.cwd(), "--format", "xml").status, 2);
     assert.equal(run(process.cwd(), "locales").status, 2);
   });
+
+  it("loads rtl-lint.config.json and lets CLI flags override it", () => {
+    const dir = project();
+    writeFileSync(
+      join(dir, "rtl-lint.config.json"),
+      JSON.stringify({
+        ignore: ["**/*.stories.tsx"],
+        format: "json",
+        maxWarnings: 0,
+      }),
+    );
+    const fromConfig = run(dir);
+    assert.equal(fromConfig.status, 1);
+    const parsed = JSON.parse(fromConfig.stdout);
+    assert.equal(parsed.length, 3, "ignore from config skips stories file");
+
+    // CLI flags override config values (--format text and --ignore overriding config ignore)
+    const overridden = run(dir, "--format", "text", "--ignore", "**/*.css");
+    assert.match(overridden.stdout, /page\.stories\.tsx/);
+    assert.doesNotMatch(overridden.stdout, /app\.css/);
+
+    // maxWarnings: 0 from config fails on remaining warning after --fix
+    run(dir, "--fix");
+    assert.equal(run(dir).status, 1);
+    assert.equal(run(dir, "--max-warnings", "5").status, 0);
+  });
+
+  it("falls back to package.json tailwind-rtl-lint key and supports locales config", () => {
+    const dir = mkdtempSync(join(tmpdir(), "rtl-"));
+    mkdirSync(join(dir, "messages"));
+    writeFileSync(join(dir, "messages", "en.json"), JSON.stringify({ brand: "Acme", hello: "Hello" }));
+    writeFileSync(join(dir, "messages", "ar.json"), JSON.stringify({ brand: "Acme", hello: "مرحبا" }));
+    writeFileSync(
+      join(dir, "package.json"),
+      JSON.stringify({
+        name: "demo",
+        "tailwind-rtl-lint": {
+          locales: { dir: "messages", base: "en", allowSame: ["brand"] },
+        },
+      }),
+    );
+    const r = run(dir, "locales");
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+  });
+
+  it("exits 2 on unknown config keys while still allowing --help", () => {
+    const dir = project();
+    writeFileSync(join(dir, "rtl-lint.config.json"), JSON.stringify({ unknownKey: true }));
+    const r = run(dir);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /unknown option "unknownKey"/);
+    assert.equal(run(dir, "--help").status, 0);
+  });
 });
