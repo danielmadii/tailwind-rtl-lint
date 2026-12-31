@@ -131,7 +131,7 @@ The Tailwind version is detected per file, as with the CLI. To set it or a prefi
 { settings: { "tailwind-rtl": { tailwindVersion: "3.4.17", prefix: "tw-" } } }
 ```
 
-The locale checks stay in the CLI, because they compare whole folders rather than single files.
+The locale checks stay in the CLI, because they compare whole folders, not single files.
 
 ## CI
 
