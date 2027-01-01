@@ -76,7 +76,7 @@ These have no logical form, so the linter tells you what to add instead: `space-
 Not every physical class is a bug. These are skipped:
 
 - **`rtl:` / `ltr:` / `[dir=rtl]` variants.** You've already handled direction.
-- **Symmetric pairs** like `ml-2 mr-2`, `left-0 right-0` or `border-l border-r`, which look the same in both directions. This also covers RTL-aware ternaries like `isRtl ? "mr-2" : "ml-2"`.
+- **Symmetric pairs** like `ml-2 mr-2`, `left-0 right-0` or `border-l border-r`, and `left: 0; right: 0` in CSS and inline styles, which look the same in both directions. This also covers RTL-aware ternaries like `isRtl ? "mr-2" : "ml-2"`.
 - **Centering**: `left-1/2 -translate-x-1/2`, and `left: 50%` with `translateX(-50%)`.
 - **Physical-side variants** such as `data-[side=left]:border-r` (Radix positions popovers by physical side) or `[&[align=right]]:text-right`.
 - **Strings outside class contexts**: `const branch = "pr-42"` isn't a class.

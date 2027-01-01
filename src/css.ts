@@ -59,6 +59,58 @@ function isCentered(text: string, at: number, value: string): boolean {
   return /translate(X|3d)?\(\s*-50%/.test(block) || /translate:\s*-50%/.test(block);
 }
 
+const mirrorOf = (prop: string) => prop.replace(/left|right/i, (side) => ({ left: "right", right: "left", Left: "Right", Right: "Left" })[side]!);
+
+interface Declaration {
+  index: number;
+  prop: string;
+  value: string;
+}
+
+/**
+ * Offsets of declarations whose block sets the opposite side to the same value, such as
+ * `left: 0; right: 0`. These look the same in both directions. When a property is repeated
+ * (fallback values), the whole sequence has to match.
+ */
+function symmetricOffsets(text: string, declarations: Declaration[]): Set<number> {
+  const blocks = new Map<number, Map<string, Declaration[]>>();
+  const open = [-1];
+  const tokens = text.matchAll(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[{}]/g);
+  let token = tokens.next();
+  for (const d of declarations) {
+    for (; !token.done && token.value.index < d.index; token = tokens.next()) {
+      if (token.value[0] === "{") open.push(token.value.index);
+      else if (token.value[0] === "}" && open.length > 1) open.pop();
+    }
+    const block = open.at(-1)!;
+    if (!blocks.has(block)) blocks.set(block, new Map());
+    const props = blocks.get(block)!;
+    props.set(d.prop, [...(props.get(d.prop) ?? []), d]);
+  }
+
+  const offsets = new Set<number>();
+  for (const props of blocks.values()) {
+    for (const [prop, own] of props) {
+      const other = props.get(mirrorOf(prop));
+      if (other?.length === own.length && own.every((d, i) => d.value === other[i]!.value)) {
+        for (const d of own) offsets.add(d.index);
+      }
+    }
+  }
+  return offsets;
+}
+
+/** The source of an object property's value, up to the next comma or the end of the object. */
+function jsValueAt(text: string, start: number): string {
+  let depth = 0;
+  for (const m of text.slice(start).matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[([{}\]),]/g)) {
+    if (depth === 0 && /^[,)\]}]$/.test(m[0])) return text.slice(start, start + m.index).trim();
+    if (/^[([{]$/.test(m[0])) depth++;
+    else if (/^[)\]}]$/.test(m[0])) depth--;
+  }
+  return text.slice(start).trim();
+}
+
 /** Checks stylesheet text: `.css` files and `<style>` blocks. */
 export function checkCss(text: string, region: Region): RawDiagnostic[] {
   const slice = text.slice(region.start, region.end);
@@ -66,8 +118,11 @@ export function checkCss(text: string, region: Region): RawDiagnostic[] {
   // Comments are blanked out with spaces so offsets stay valid.
   const code = slice.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
 
-  for (const m of code.matchAll(CSS_DECL)) {
+  const declarations = [...code.matchAll(CSS_DECL)];
+  const symmetric = symmetricOffsets(code, declarations.map((m) => ({ index: m.index, prop: m[1]!, value: m[3]!.trim() })));
+  for (const m of declarations) {
     const [, prop, , value] = m;
+    if (symmetric.has(m.index)) continue;
     if ((prop === "left" || prop === "right") && isCentered(code, m.index, value!)) continue;
     const offset = region.start + m.index;
     out.push({
@@ -110,7 +165,13 @@ export function checkCss(text: string, region: Region): RawDiagnostic[] {
 export function checkInlineStyle(text: string, region: Region): RawDiagnostic[] {
   const slice = text.slice(region.start, region.end);
   const out: RawDiagnostic[] = [];
-  for (const m of slice.matchAll(JS_DECL)) {
+  const declarations = [...slice.matchAll(JS_DECL)];
+  const symmetric = symmetricOffsets(
+    slice,
+    declarations.map((m) => ({ index: m.index, prop: m[1]!, value: jsValueAt(slice, m.index + m[0].length) })),
+  );
+  for (const m of declarations) {
+    if (symmetric.has(m.index)) continue;
     const prop = m[1]!;
     const offset = region.start + m.index;
     out.push({

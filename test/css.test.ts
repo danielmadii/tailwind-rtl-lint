@@ -19,6 +19,32 @@ describe("CSS", () => {
     const src = `.left:hover { margin-inline-start: 0 }\n/* margin-left: 2px */\n.c { position: absolute; left: 50%; transform: translateX(-50%); }`;
     assert.deepEqual(lintSource(src, "a.css"), []);
   });
+  it("leaves symmetric pairs alone", () => {
+    for (const body of [
+      "left: 0; right: 0",
+      "margin-right: auto; color: red; margin-left: auto",
+      "border-left: 1px solid red; border-right: 1px solid red;",
+      "border-top-left-radius: 4px; border-top-right-radius: 4px",
+      "padding-left: 1rem; padding-left: 2ch; padding-right: 1rem; padding-right: 2ch",
+      `content: "}"; left: 3%; right: 3%`,
+      "left: 0; &:hover { color: red } right: 0",
+    ]) {
+      assert.deepEqual(lintSource(`.a { ${body} }`, "a.scss"), [], body);
+    }
+  });
+  it("still reports sides that differ or belong to different rules", () => {
+    for (const src of [
+      ".a { left: 0; right: auto }",
+      ".a { margin-left: 4px; margin-right: 4px !important }",
+      ".a { left: 0 } .b { right: 0 }",
+      ".a { left: 0; .b { right: 0 } }",
+      ".a { border-top-left-radius: 4px; border-bottom-right-radius: 4px }",
+      ".a { padding-left: 0; margin-right: 0 }",
+    ]) {
+      assert.equal(lintSource(src, "a.scss").length, 2, src);
+    }
+    assert.equal(lintSource(".a { left: 0; left: 8px; right: 0 }", "a.css").length, 3);
+  });
   it("checks <style> blocks in Vue, Svelte, Astro and HTML", () => {
     for (const file of ["a.vue", "a.svelte", "a.astro", "a.html"]) {
       assert.equal(lintSource(`<template></template>\n<style scoped>\n.a { margin-right: 2px }\n</style>`, file)[0]?.line, 3, file);
@@ -58,6 +84,14 @@ describe("JSX inline styles", () => {
       fix(`<p style={{ marginLeft: 8, paddingRight: "1rem", textAlign: 'right', borderBottomLeftRadius: 2 }} />`, "a.tsx"),
       `<p style={{ marginInlineStart: 8, paddingInlineEnd: "1rem", textAlign: 'end', borderEndStartRadius: 2 }} />`,
     );
+  });
+  it("leaves symmetric pairs alone and reports the rest", () => {
+    for (const style of ["left: 0, right: 0", "marginLeft: 'auto', top: 1, marginRight: 'auto'", "paddingLeft: pad(1, 2), paddingRight: pad(1, 2)"]) {
+      assert.deepEqual(lintSource(`<p style={{ ${style} }} />`, "a.tsx"), [], style);
+    }
+    for (const style of ["left: 0, right: 8", "paddingLeft: pad(1, 2), paddingRight: pad(1, 3)", "...(a ? { left: 0 } : { right: 0 })"]) {
+      assert.equal(lintSource(`<p style={{ ${style} }} />`, "a.tsx").length, 2, style);
+    }
   });
   it("only looks inside style={{ }} objects", () => {
     assert.deepEqual(lintSource(`const pos = { left: 0, marginLeft: 2 };`, "a.ts"), []);
