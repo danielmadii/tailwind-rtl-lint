@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Detect asymmetric four-value CSS and JSX margin, padding, inset and scroll-spacing shorthands; suggest logical block and inline values.
 - Warn when an ICU plural in a translation is missing categories used by its locale (`locales/plural-categories`).
 - Symmetric pairs in CSS and JSX inline styles, such as `left: 0; right: 0` or `margin-left: auto; margin-right: auto`, are no longer reported, matching how Tailwind classes work.
 
